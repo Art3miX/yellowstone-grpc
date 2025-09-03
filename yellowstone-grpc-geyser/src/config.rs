@@ -68,21 +68,6 @@ impl ConfigLog {
 pub struct ConfigTokio {
     /// Number of worker threads in Tokio runtime
     pub worker_threads: Option<usize>,
-    /// Threads affinity
-    #[serde(deserialize_with = "ConfigTokio::deserialize_affinity")]
-    pub affinity: Option<Vec<usize>>,
-}
-
-impl ConfigTokio {
-    fn deserialize_affinity<'de, D>(deserializer: D) -> Result<Option<Vec<usize>>, D::Error>
-    where
-        D: Deserializer<'de>,
-    {
-        match Option::<&str>::deserialize(deserializer)? {
-            Some(taskset) => parse_taskset(taskset).map(Some).map_err(de::Error::custom),
-            None => Ok(None),
-        }
-    }
 }
 
 fn parse_taskset(taskset: &str) -> Result<Vec<usize>, String> {
@@ -116,17 +101,17 @@ fn parse_taskset(taskset: &str) -> Result<Vec<usize>, String> {
     let mut vec = set.into_iter().collect::<Vec<usize>>();
     vec.sort();
 
-    if let Some(set_max_index) = vec.last().copied() {
-        let max_index = affinity::get_thread_affinity()
-            .map_err(|_err| "failed to get affinity".to_owned())?
-            .into_iter()
-            .max()
-            .unwrap_or(0);
+    // if let Some(set_max_index) = vec.last().copied() {
+    //     let max_index = affinity::get_thread_affinity()
+    //         .map_err(|_err| "failed to get affinity".to_owned())?
+    //         .into_iter()
+    //         .max()
+    //         .unwrap_or(0);
 
-        if set_max_index > max_index {
-            return Err(format!("core index must be in the range [0, {max_index}]"));
-        }
-    }
+    //     if set_max_index > max_index {
+    //         return Err(format!("core index must be in the range [0, {max_index}]"));
+    //     }
+    // }
 
     Ok(vec)
 }
